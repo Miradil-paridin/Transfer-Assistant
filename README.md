@@ -14,6 +14,8 @@ It helps a phone and a computer send files to each other on the same Wi-Fi netwo
 - Show a QR code so the phone can open the transfer page quickly
 - Keep a recent activity timeline
 - Show recently discovered LAN devices
+- Remove files from the shared queue from the desktop dashboard
+- Clear recent activity history from the desktop dashboard
 - Automatically create local receive/share folders
 - Auto-fallback to another port if port `8000` is occupied
 
@@ -139,6 +141,8 @@ Also verified:
 - 用二维码快速让手机打开传输页面
 - 记录最近传输历史
 - 展示最近访问过的局域网设备
+- 可以在桌面端直接移除共享队列中的文件
+- 可以在桌面端一键清空传输历史
 - 自动创建接收文件夹和共享文件夹
 - 当 `8000` 端口被占用时，自动切换到其他可用端口
 

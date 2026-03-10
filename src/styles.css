@@ -195,6 +195,12 @@ button.ghost {
   padding-inline: 16px;
 }
 
+button.small {
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+
 button:hover {
   transform: translateY(-1px);
   opacity: 0.96;
@@ -320,6 +326,12 @@ button:hover {
   gap: 16px;
 }
 
+.item-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .item-title {
   font-size: 16px;
   font-weight: 700;
@@ -413,6 +425,11 @@ button:hover {
   .timeline-top {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .item-actions {
+    width: 100%;
+    flex-direction: column;
   }
 
   button {

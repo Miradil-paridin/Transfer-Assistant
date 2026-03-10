@@ -64,6 +64,9 @@ const shareFilesInput =
 const refreshDashboardButton = document.querySelector<HTMLButtonElement>(
   "#refreshDashboardButton"
 );
+const clearActivityButton = document.querySelector<HTMLButtonElement>(
+  "#clearActivityButton"
+);
 const shareProgressWrap = document.querySelector<HTMLElement>(
   "#shareProgressWrap"
 );
@@ -104,6 +107,45 @@ async function openFolder(command: "open_receive_folder" | "open_share_folder") 
   }
 }
 
+async function removeSharedFile(fileName: string) {
+  if (!currentStatus) return;
+
+  try {
+    const response = await fetch(
+      `${currentStatus.localApiUrl}/api/shared-files/${encodeURIComponent(fileName)}`,
+      { method: "DELETE" }
+    );
+
+    if (!response.ok) {
+      throw new Error("移除共享文件失败");
+    }
+
+    setHint(`已从共享队列移除 ${fileName}。`);
+    await loadDashboard();
+  } catch (error) {
+    setHint(String(error));
+  }
+}
+
+async function clearActivityHistory() {
+  if (!currentStatus) return;
+
+  try {
+    const response = await fetch(`${currentStatus.localApiUrl}/api/activity/clear`, {
+      method: "POST",
+    });
+
+    if (!response.ok) {
+      throw new Error("清空历史失败");
+    }
+
+    setHint("活动历史已清空。");
+    await loadDashboard();
+  } catch (error) {
+    setHint(String(error));
+  }
+}
+
 function renderSharedFiles(files: SharedFile[]) {
   if (!sharedFilesListEl) return;
   if (!files.length) {
@@ -122,17 +164,34 @@ function renderSharedFiles(files: SharedFile[]) {
             <p class="item-title">${file.name}</p>
             <p class="item-meta">${file.sizeLabel} · ${file.modifiedLabel}</p>
           </div>
-          <a class="mini-link" href="${currentStatus?.localApiUrl ?? ""}${file.downloadUrl}" target="_blank" rel="noreferrer">文件链接</a>
+          <div class="item-actions">
+            <a class="mini-link" href="${currentStatus?.localApiUrl ?? ""}${file.downloadUrl}" target="_blank" rel="noreferrer">文件链接</a>
+            <button class="ghost small remove-shared-button" type="button" data-file-name="${encodeURIComponent(file.name)}">移除</button>
+          </div>
         </article>
       `
     )
     .join("");
+
+  document.querySelectorAll<HTMLButtonElement>(".remove-shared-button").forEach(
+    (button) => {
+      button.addEventListener("click", () => {
+        const fileName = button.dataset.fileName;
+        if (fileName) {
+          void removeSharedFile(decodeURIComponent(fileName));
+        }
+      });
+    }
+  );
 }
 
 function renderDevices(devices: Device[]) {
   if (!devicesListEl) return;
   if (!devices.length) {
-    renderEmpty(devicesListEl, "还没有设备访问过传输页。等手机打开页面后，这里会自动出现。");
+    renderEmpty(
+      devicesListEl,
+      "还没有设备访问过传输页。等手机打开页面后，这里会自动出现。"
+    );
     return;
   }
 
@@ -154,14 +213,19 @@ function renderDevices(devices: Device[]) {
 function renderActivity(items: ActivityItem[]) {
   if (!activityListEl) return;
   if (!items.length) {
-    renderEmpty(activityListEl, "还没有历史记录。完成一次上传、下载或页面访问后，这里会出现时间线。");
+    renderEmpty(
+      activityListEl,
+      "还没有历史记录。完成一次上传、下载或页面访问后，这里会出现时间线。"
+    );
     return;
   }
 
   activityListEl.innerHTML = items
     .map((item) => {
       const fileText =
-        item.files.length > 0 ? item.files.slice(0, 3).join("、") : "无文件详情";
+        item.files.length > 0
+          ? item.files.slice(0, 3).join("、")
+          : "无文件详情";
       return `
         <article class="timeline-item">
           <div class="timeline-dot ${item.direction}"></div>
@@ -201,6 +265,7 @@ function startDashboardPolling() {
   if (dashboardTimer !== null) {
     window.clearInterval(dashboardTimer);
   }
+
   void loadDashboard();
   dashboardTimer = window.setInterval(() => {
     void loadDashboard();
@@ -303,6 +368,7 @@ window.addEventListener("DOMContentLoaded", () => {
     void uploadDesktopFiles(shareFilesInput.files)
   );
   refreshDashboardButton?.addEventListener("click", () => void loadDashboard());
+  clearActivityButton?.addEventListener("click", () => void clearActivityHistory());
 
   void loadStatus();
 });

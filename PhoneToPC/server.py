@@ -194,6 +194,22 @@ def dashboard_payload() -> dict:
     }
 
 
+def delete_shared_file(file_name: str) -> bool:
+    safe_name = sanitize_filename(file_name)
+    file_path = (SHARE_DIR / safe_name).resolve()
+
+    if file_path.parent != SHARE_DIR.resolve() or not file_path.exists() or not file_path.is_file():
+        return False
+
+    file_path.unlink()
+    return True
+
+
+def clear_activity_log() -> None:
+    with ACTIVITY_LOCK:
+        save_activity_entries([])
+
+
 async def save_uploaded_files(files: list[UploadFile], folder: Path) -> list[str]:
     saved_files: list[str] = []
 
@@ -626,6 +642,19 @@ async def get_shared_files():
 @app.get("/api/dashboard")
 async def get_dashboard():
     return dashboard_payload()
+
+
+@app.delete("/api/shared-files/{file_name}")
+async def remove_shared_file(file_name: str):
+    if not delete_shared_file(file_name):
+        raise HTTPException(status_code=404, detail="文件不存在")
+    return {"status": "success"}
+
+
+@app.post("/api/activity/clear")
+async def clear_activity():
+    clear_activity_log()
+    return {"status": "success"}
 
 
 @app.get("/download/{file_name}")
